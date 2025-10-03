@@ -86,4 +86,11 @@ fn main() {
         assert.strictEqual(results.success, true);
         assert.strictEqual(results.violations.length, 0);
     });
+
+    it('should ignore files that match the ignored patterns', async function () {
+        const results = await checkRustImports('test-files', null, ['incorrect.rs']);
+
+        assert.strictEqual(results.success, true);
+        assert.strictEqual(results.violations.length, 0);
+    });
 });

@@ -43,6 +43,7 @@ jobs:
 | `github_token` | GitHub token for creating check runs | Yes | `${{ github.token }}` |
 | `line_width_rules` | Rules for max line width in format: `file_pattern:width;file_pattern:width` | No | `CHANGELOG.md:80;*.md:110;*.rs:110;*.toml:110;DEFAULT=110` |
 | `check_diff` | If true, only checks files and lines changed in the current event (PR or push) | No | `true` |
+| `rust_import_ignore` | Semicolon-separated glob patterns for Rust files to skip the multi-line import check | No | `''` |
 
 ## Outputs
 
@@ -81,6 +82,8 @@ use crate::rtp_::{
 use crate::rtp_::Bitrate, Descriptions;
 use crate::rtp_::Extension;
 ```
+
+To skip checking generated or third-party modules, configure the `rust_import_ignore` input with semicolon-separated patterns (supports `*` and `**`) that match repository-relative paths, for example: `rust_import_ignore: 'src/generated/**/*.rs;vendor.rs'`.
 
 ## Development
 

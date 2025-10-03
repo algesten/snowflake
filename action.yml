@@ -10,6 +10,10 @@ inputs:
     description: 'If true, only checks files and lines changed in the current event (PR or push)'
     required: false
     default: 'true'
+  rust_import_ignore:
+    description: 'Semicolon-separated list of patterns for Rust files that should skip the multi-line import check'
+    required: false
+    default: ''
 outputs:
   line_width_result:
     description: 'Result of line width check'

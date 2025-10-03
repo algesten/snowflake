@@ -7,6 +7,11 @@ async function run() {
         // Get inputs
         const lineWidthRules = core.getInput('line_width_rules');
         const checkDiff = core.getInput('check_diff') === 'true';
+        const rustImportIgnoreInput = core.getInput('rust_import_ignore');
+        const rustImportIgnorePatterns = rustImportIgnoreInput
+            .split(';')
+            .map(pattern => pattern.trim())
+            .filter(Boolean);
 
         // Parse line width rules
         const rules = parseLineWidthRules(lineWidthRules);
@@ -29,7 +34,7 @@ async function run() {
         const lineWidthResults = await checkLineWidth(rules, '.', changes);
 
         // Check 2: Rust import style
-        const rustImportResults = await checkRustImports('.', changes);
+        const rustImportResults = await checkRustImports('.', changes, rustImportIgnorePatterns);
 
         // Set outputs
         core.setOutput('line_width_result', lineWidthResults.success ? 'success' : 'failure');
