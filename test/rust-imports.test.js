@@ -93,4 +93,30 @@ fn main() {
         assert.strictEqual(results.success, true);
         assert.strictEqual(results.violations.length, 0);
     });
+
+    it('should detect multiline public re-exports', async function () {
+        mockFs.restore();
+        mockFs({
+            'test-files': {
+                'reexport.rs': `
+pub use ext::{
+    First, Second,
+};
+
+pub(crate) use crate::inner::{
+    Alpha, Beta,
+};
+
+use std::sync::{Arc, Mutex};
+`
+            }
+        });
+
+        const results = await checkRustImports('test-files');
+
+        assert.strictEqual(results.success, false);
+        assert.strictEqual(results.violations.length, 2);
+        assert.ok(results.violations[0].content.includes('pub use'));
+        assert.ok(results.violations[1].content.includes('pub(crate) use'));
+    });
 });

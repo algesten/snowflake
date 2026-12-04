@@ -57,8 +57,8 @@ async function checkRustImports(rootPath = '.', prChanges = null, ignoredPattern
                 const line = lines[i].trim();
                 const lineNumber = i + 1;
 
-                // Start of a use statement
-                if (line.startsWith('use ') && line.includes('{') && !line.includes('}')) {
+                // Start of a use / pub use / pub(crate) use statement
+                if (isMultilineUseStart(line)) {
                     inMultilineUse = true;
                     useStartLine = lineNumber;
                     useContent = [line];
@@ -107,6 +107,13 @@ async function checkRustImports(rootPath = '.', prChanges = null, ignoredPattern
         violations,
         summary: `${violations.length} multi-line use statements found`
     };
+}
+
+function isMultilineUseStart(line) {
+    // Match `use`, `pub use`, `pub(crate) use`, `pub(in path) use`, etc.
+    return /^(?:pub(?:\([^)]*\))?\s+)?use\s/.test(line)
+        && line.includes('{')
+        && !line.includes('}');
 }
 
 function resolveNormalizedRelativePath(rootPath, file) {
