@@ -65,6 +65,19 @@ For example:
 - `*.md:110` - All markdown files have a max width of 110 characters
 - `DEFAULT=110` - All other files have a max width of 110 characters
 
+In `.md` and `.markdown` files, HTTP and HTTPS URLs in the final block of
+link reference definitions may exceed the limit. The URL can follow the label
+on the same line or on the next line. Blank lines between definitions are fine.
+Inline links, bare URLs and references followed by body text keep the normal limit.
+
+```markdown
+* [Read the guide][guide]
+
+[guide]: https://example.org/guide
+[source]:
+https://example.org/source
+```
+
 ## Rust import multi-line
 
 This check enforces the following style for Rust imports:

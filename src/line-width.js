@@ -68,6 +68,8 @@ async function checkLineWidth(rules, rootDir = '.', prChanges = null) {
 
             const content = await fs.readFile(file, 'utf8');
             const lines = content.split('\n');
+            // Locate references in the whole file, even when only the URL changed.
+            const referenceUrls = /\.(md|markdown)$/i.test(file) ? trailingReferenceUrls(lines) : null;
 
             // Get the relative path to match prChanges format
             const relativePath = path.relative(rootDir, file);
@@ -83,7 +85,7 @@ async function checkLineWidth(rules, rootDir = '.', prChanges = null) {
                 }
 
                 const line = lines[i];
-                if (line.length > maxWidth) {
+                if (line.length > maxWidth && !referenceUrls?.has(i)) {
                     violations.push({
                         file,
                         line: i + 1,
@@ -104,6 +106,38 @@ async function checkLineWidth(rules, rootDir = '.', prChanges = null) {
         violations,
         summary: `${violations.length} line width violations found`
     };
+}
+
+// Walk backwards until the first non-reference line. Local links can occur
+// among the references, but only HTTP(S) destinations get a width exemption.
+function trailingReferenceUrls(lines) {
+    const urls = new Set();
+    const label = /^ {0,3}\[(?!\s*\])[^[\]]+\]:[ \t]*(.*)$/;
+    // A bare or angle-bracketed destination, optionally followed by a link title.
+    const destination = /^(?:<([^<>]+)>|([^\s<>]+))(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?$/;
+
+    for (let i = lines.length - 1; i >= 0; i--) {
+        const line = lines[i].trimEnd();
+        if (!line) continue;
+
+        const urlLine = i;
+        const match = label.exec(line);
+        let value;
+        if (match) {
+            value = match[1];
+        } else if (i > 0 && label.exec(lines[i - 1].trimEnd())?.[1] === '') {
+            value = line.trimStart();
+            i--;
+        } else {
+            break;
+        }
+
+        const target = destination.exec(value);
+        if (!target) break;
+        if (/^https?:\/\/\S+$/i.test(target[1] || target[2])) urls.add(urlLine);
+    }
+
+    return urls;
 }
 
 module.exports = {
