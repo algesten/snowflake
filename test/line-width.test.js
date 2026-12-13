@@ -74,6 +74,78 @@ describe('Line width checker', () => {
         });
     });
 
+    describe('Markdown reference definitions', () => {
+        const rules = parseLineWidthRules('DEFAULT=40');
+        const url = 'https://example.org/' + 'a'.repeat(150) + '#section';
+
+        afterEach(() => mockFs.restore());
+
+        it('allows long URLs in the final block of references', async () => {
+            mockFs({ docs: { 'guide.md': [
+                '* [See the guide][guide]',
+                '',
+                '[guide]: ' + url,
+                '[local]: ../README.md',
+                '',
+                '[title]: http://example.org/' + 'b'.repeat(50) + ' "A title"',
+                '[other]:',
+                '  <' + url + '>',
+                ''
+            ].join('\r\n') } });
+
+            const result = await checkLineWidth(rules, 'docs');
+            assert.deepStrictEqual(result.violations, []);
+        });
+
+        it('checks body references, inline links, list items and bare URLs', async () => {
+            mockFs({ docs: { 'guide.md': [
+                '[early]: ' + url,
+                '',
+                'More text follows.',
+                '[link](' + url + ')',
+                '* [link][ref] ' + 'text '.repeat(10),
+                url,
+                '',
+                '[ref]: ' + url
+            ].join('\n') } });
+
+            const result = await checkLineWidth(rules, 'docs');
+            assert.deepStrictEqual(result.violations.map(v => v.line), [1, 4, 5, 6]);
+        });
+
+        it('uses unchanged lines to identify the final references in a diff', async () => {
+            mockFs({ docs: { 'guide.markdown': [
+                '[first]:', url, '', 'More text follows.', '', '[last]:', url, '[end]: ./end'
+            ].join('\n') } });
+            const changes = { 'guide.markdown': { additions: [2, 7] } };
+
+            const result = await checkLineWidth(rules, 'docs', changes);
+            assert.deepStrictEqual(result.violations.map(v => v.line), [2]);
+        });
+
+        it('keeps checking other files and prose after a URL', async () => {
+            mockFs({ docs: {
+                'notes.txt': '[ref]: ' + url,
+                'guide.md': '[ref]: ' + url + ' and more text'
+            } });
+
+            const result = await checkLineWidth(rules, 'docs');
+            assert.deepStrictEqual(result.violations.map(v => path.basename(v.file)).sort(),
+                ['guide.md', 'notes.txt']);
+        });
+
+        it('checks a long label separately from its URL and keeps local paths limited', async () => {
+            mockFs({ docs: { 'guide.md': [
+                '[' + 'a'.repeat(50) + ']:',
+                url,
+                '[local]: ../' + 'b'.repeat(50)
+            ].join('\n') } });
+
+            const result = await checkLineWidth(rules, 'docs');
+            assert.deepStrictEqual(result.violations.map(v => v.line), [1, 3]);
+        });
+    });
+
     describe('checkLineWidth', () => {
         beforeEach(() => {
             // Set up mock file system
